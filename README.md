@@ -12,6 +12,12 @@ A reproducible rare-event analytics workbench combining point-in-time feature en
 
 > **Responsible-use notice:** All records and labels are synthetic. A risk score or rule hit is a prioritisation signal, not proof of fraud. This demonstration must not be used to block cards, deny services, accuse customers or make other adverse decisions.
 
+## Live Streamlit application
+
+<a href="https://banking-audit-fraud-detection-yfjy5mnsfpokxapqcthmdc.streamlit.app">Open the live Banking Transaction Audit & Fraud-Risk Intelligence dashboard</a>
+
+The public app generates and analyses synthetic transaction records. It is a portfolio demonstration only; do not upload real cardholder, account or confidential banking data.
+
 ## Research and engineering question
 
 Can point-in-time transaction attributes prioritise a constrained volume of transactions for human investigation, and how do model-based alerts compare with transparent rule-based triage?
