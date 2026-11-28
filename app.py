@@ -109,7 +109,7 @@ with tabs[1]:
     section("02 / Evaluate","Model performance laboratory","Compare rare-event classification, ranking quality and validation-set feature contribution.")
     st.dataframe(comparison.round(4),use_container_width=True,hide_index=True)
     a,b=st.columns(2)
-    a.plotly_chart(style_chart(px.bar(comparison,x="model",y="test_pr_auc,color="model",title="Test precision–recall performance",color_discrete_sequence=["#315b91","#16877f","#d69e36"])),use_container_width=True)
+    a.plotly_chart(style_chart(px.bar(comparison,x="model",y="test_pr_auc",color="model",title="Test precision–recall performance",color_discrete_sequence=["#315b91","#16877f","#d69e36"])),use_container_width=True)
     b.plotly_chart(style_chart(px.bar(comparison,x="model",y="test_roc_auc",color="model",title="Test ROC-AUC",color_discrete_sequence=["#315b91","#16877f","#d69e36"])),use_container_width=True)
     imp=px.bar(importance.head(15).sort_values("importance_mean"),x="importance_mean",y="feature",orientation="h",error_x="importance_std",title="Validation-set permutation importance",color_discrete_sequence=["#315b91"])
     st.plotly_chart(style_chart(imp,460),use_container_width=True)
