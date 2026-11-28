@@ -1,8 +1,8 @@
 """End-to-end reproducible transaction audit and fraud-risk pipeline."""
 from __future__ import annotations
-import argparse,json
+import argparse
+import json
 from pathlib import Path
-import pandas as pd
 from src.data import DATA_PATH,TARGET,generate_transactions,load_transactions
 from src.eda import create_eda_outputs
 from src.modeling import train_and_evaluate
@@ -14,7 +14,8 @@ def run_pipeline(n_rows:int=80000,seed:int=42,use_existing:bool=False)->dict:
     DATA_PATH.parent.mkdir(parents=True,exist_ok=True); OUTPUTS.mkdir(parents=True,exist_ok=True)
     data=load_transactions(DATA_PATH) if use_existing and DATA_PATH.exists() else generate_transactions(n_rows,seed)
     if not (use_existing and DATA_PATH.exists()): data.to_csv(DATA_PATH,index=False)
-    eda=create_eda_outputs(data,OUTPUTS); train,validation,test=temporal_split(data)
+    create_eda_outputs(data,OUTPUTS)
+    train,validation,test=temporal_split(data)
     comparison,scored,importance,selected,_,triage=train_and_evaluate(train,validation,test,seed)
     drift=drift_report(train,test,["amount","merchant_risk_score","distance_from_home_km","transactions_last_1h","transactions_last_24h","failed_attempts_last_24h","device_age_days"])
     subgroup=subgroup_screen(scored)
