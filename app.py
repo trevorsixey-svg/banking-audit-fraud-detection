@@ -50,7 +50,7 @@ scored["exploratory_model_flag"]=(scored["fraud_probability"]>=threshold).astype
 scored["exploratory_review_flag"]=((scored.exploratory_model_flag==1)|(scored.rule_flag==1)).astype(int)
 scored["exploratory_priority"]=np.select([scored.fraud_probability>=.20,scored.exploratory_model_flag==1,scored.rule_flag==1],["High","Elevated","Rule review"],default="Routine")
 review=scored[scored.exploratory_review_flag==1].sort_values("fraud_probability",ascending=False)
-st.markdown(f"""<section class="hero"><div>APPLIED MACHINE LEARNING · FINANCIAL CRIME ANALYTICS</div><h1>Banking Transaction<br>Audit &amp; Fraud-Risk Intelligence</h1><p>A reproducible transaction-monitoring laboratory combining rare-event classification, transparent audit rules, cost-aware alerting, model diagnostics and human-review prioritisation.</p></section>""",unsafe_allow_html=True)
+st.markdown("""<section class="hero"><div>APPLIED MACHINE LEARNING · FINANCIAL CRIME ANALYTICS</div><h1>Banking Transaction<br>Audit &amp; Fraud-Risk Intelligence</h1><p>A reproducible transaction-monitoring laboratory combining rare-event classification, transparent audit rules, cost-aware alerting, model diagnostics and human-review prioritisation.</p></section>""",unsafe_allow_html=True)
 st.caption("Synthetic card-transaction data · Rare-event classification · Chronological holdout evaluation")
 m=st.columns(4)
 m[0].metric("Test transactions",f"{len(scored):,}")
