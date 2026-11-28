@@ -120,7 +120,7 @@ if page=="Command centre":
     with a:
         st.plotly_chart(style_chart(px.bar(channel,x="channel",y="fraud_rate",color="channel",title="Positive-label rate by channel",color_discrete_sequence=["#315b91","#16877f","#d69e36","#7b6ca8"])),use_container_width=True)
     with b:
-        st.plotly_chart(style_chart(px.pie(triage,names=triage.columns[0],values=triage.select_dtypes(include="number").columns[0],hole=.66,title="Triage strategy mix"),use_container_width=True)
+        st.plotly_chart(style_chart(px.bar(triage,x="strategy",y=["precision","recall","f1"],barmode="group",title="Precision, recall and F1 by triage strategy",color_discrete_sequence=["#315b91","#16877f","#d69e36"]),use_container_width=True)
     section("Decision support","Review strategy comparison","Compare model-only, rules-only and combined review approaches using the pipeline's recorded evaluation outputs.")
     st.dataframe(triage.round(3),use_container_width=True,hide_index=True)
 elif page=="Model performance":
