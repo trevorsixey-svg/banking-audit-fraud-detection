@@ -150,7 +150,7 @@ elif page=="Audit rules":
     st.info("Rules are transparent prioritisation aids, not fraud determinations.")
 elif page=="Risk monitoring":
     section("05 / Risk observability","Feature drift and subgroup screening","Review distribution shifts and descriptive model performance across selected groups.")
-    st.plotly_chart(style_chart(px.bar(drift,x="feature",y="psi",color="screening_band",title="Feature drift screening (PSI)",color_discrete_sequence=["#16877f","#d69e36","#c44e52"])),use_container_width=True)
+    st.plotly_chart(style_chart(px.bar(drift,x="feature",y="population_stability_index",color="screening_level",title="Feature drift screening (PSI)",color_discrete_sequence=["#16877f","#d69e36","#c44e52"]),400),use_container_width=True)
     st.dataframe(drift.round(4),use_container_width=True,hide_index=True)
     dimension=st.selectbox("Subgroup dimension",sorted(subgroup.dimension.unique()))
     subset=subgroup[subgroup.dimension==dimension]
