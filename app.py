@@ -105,16 +105,26 @@ m[2].metric("Selected model",selected)
 m[3].metric("Test PR-AUC",f"{row.test_pr_auc:.3f}")
 st.warning("All records and labels are synthetic. A model score or rule hit is a prioritisation signal, not proof of fraud. Do not use this demonstration to block cards, deny services or make adverse decisions.")
 
-tabs=st.tabs(["Overview","Model lab","Review queue","Audit rules","Monitoring & subgroup audit","Methodology & downloads"])
-with tabs[0]:
-    section("01 / Monitor","Transaction patterns","Explore event composition and the generated positive-label rate across transaction channels and time.")
-    a,b=st.columns(2)
-    a.plotly_chart(style_chart(px.bar(channel,x="channel",y="fraud_rate",color="channel",title="Synthetic positive-label rate by channel",color_discrete_sequence=["#315b91","#16877f","#d69e36","#7b6ca8"])),use_container_width=True)
-    b.plotly_chart(style_chart(px.line(monthly,x="transaction_month",y="fraud_rate",markers=True,title="Monthly synthetic positive-label rate",color_discrete_sequence=["#16877f"])),use_container_width=True)
-    section("Decision support","Triage strategy comparison","Compare the illustrative model-only, rules-only and combined review approaches.")
+with st.sidebar:
+    st.markdown("### WORKSPACE NAVIGATION")
+    page=st.radio("Navigate",["Command centre","Model performance","Investigation queue","Audit rules","Risk monitoring","Research & exports"],label_visibility="collapsed")
+    st.divider()
+    st.caption("DEMO ENVIRONMENT")
+    st.markdown("**Synthetic transaction dataset**")
+    st.caption(f"{len(scored):,} held-out transactions · Seed 42")
+    st.progress(float(min(max(threshold,0.01),0.99)),text=f"Exploratory threshold · {threshold:.0%}")
+
+if page=="Command centre":
+    section("01 / Command centre","Transaction intelligence overview","A consolidated view of transaction patterns, alert strategy and model-led investigation signals.")
+    a,b=st.columns([1.15,.85])
+    with a:
+        st.plotly_chart(style_chart(px.bar(channel,x="channel",y="fraud_rate",color="channel",title="Positive-label rate by channel",color_discrete_sequence=["#315b91","#16877f","#d69e36","#7b6ca8"])),use_container_width=True)
+    with b:
+        st.plotly_chart(style_chart(px.pie(triage,names=triage.columns[0],values=triage.select_dtypes(include="number").columns[0],hole=.66,title="Triage strategy mix"),use_container_width=True)
+    section("Decision support","Review strategy comparison","Compare model-only, rules-only and combined review approaches using the pipeline's recorded evaluation outputs.")
     st.dataframe(triage.round(3),use_container_width=True,hide_index=True)
-with tabs[1]:
-    section("02 / Evaluate","Model performance laboratory","Compare rare-event classification, ranking quality and validation-set feature contribution.")
+elif page=="Model performance":
+    section("02 / Model laboratory","Predictive performance and diagnostics","Compare rare-event ranking quality and validation-set feature contribution.")
     st.dataframe(comparison.round(4),use_container_width=True,hide_index=True)
     a,b=st.columns(2)
     a.plotly_chart(style_chart(px.bar(comparison,x="model",y="test_pr_auc",color="model",title="Test precision–recall performance",color_discrete_sequence=["#315b91","#16877f","#d69e36"])),use_container_width=True)
@@ -122,8 +132,8 @@ with tabs[1]:
     imp=px.bar(importance.head(15).sort_values("importance_mean"),x="importance_mean",y="feature",orientation="h",error_x="importance_std",title="Validation-set permutation importance",color_discrete_sequence=["#315b91"])
     st.plotly_chart(style_chart(imp,460),use_container_width=True)
     st.caption("Permutation importance is a predictive diagnostic, not a causal explanation.")
-with tabs[2]:
-    section("03 / Investigate","Human review queue","Filter model and rule alerts to prioritise synthetic transactions for manual investigation.")
+elif page=="Investigation queue":
+    section("03 / Investigator workspace","Prioritised transaction review","Filter model and rule alerts to inspect synthetic transactions for manual investigation.")
     c=st.columns(3)
     c[0].metric("Transactions in review queue",f"{len(review):,}")
     c[1].metric("Model alerts",f"{int(scored.exploratory_model_flag.sum()):,}")
@@ -132,22 +142,22 @@ with tabs[2]:
     shown=review[review.exploratory_priority.isin(priorities)]
     cols=["transaction_id","transaction_time","amount","channel","merchant_category","fraud_probability","rule_reason_codes","exploratory_priority"]
     st.dataframe(shown[cols].head(500),use_container_width=True,hide_index=True)
-    st.download_button("Download filtered review queue",shown[cols].to_csv(index=False).encode(),"transaction_review_queue.csv","text/csv")
-with tabs[3]:
-    section("04 / Explain","Transparent audit rules","Inspect the deterministic signals used to complement the statistical model.")
+    st.download_button("Export filtered investigation queue",shown[cols].to_csv(index=False).encode(),"transaction_review_queue.csv","text/csv")
+elif page=="Audit rules":
+    section("04 / Explainability","Transparent audit rulebook","Inspect the deterministic signals that complement the statistical model.")
     rules=pd.DataFrame([("R001","High-value transaction","Amount >= 2,000"),("R002","Overnight high-value transaction","Amount >= 700 and time 23:00-04:00"),("R003","Cross-border card-not-present","International and card not present"),("R004","High one-hour velocity","At least six transactions in one hour"),("R005","Multiple recent failed attempts","At least two failed attempts in 24 hours"),("R006","New device with elevated merchant risk","Device age <= 3 days and merchant risk >= 0.65"),("R007","Long-distance international","Distance >= 800 km and international")],columns=["Rule ID","Description","Illustrative trigger"])
     st.dataframe(rules,use_container_width=True,hide_index=True)
     st.info("Rules are transparent prioritisation aids, not fraud determinations.")
-with tabs[4]:
-    section("05 / Monitor","Drift and subgroup screening","Review feature-distribution changes and descriptive performance across selected groups.")
+elif page=="Risk monitoring":
+    section("05 / Risk observability","Feature drift and subgroup screening","Review distribution shifts and descriptive model performance across selected groups.")
     st.plotly_chart(style_chart(px.bar(drift,x="feature",y="psi",color="screening_band",title="Feature drift screening (PSI)",color_discrete_sequence=["#16877f","#d69e36","#c44e52"])),use_container_width=True)
     st.dataframe(drift.round(4),use_container_width=True,hide_index=True)
     dimension=st.selectbox("Subgroup dimension",sorted(subgroup.dimension.unique()))
     subset=subgroup[subgroup.dimension==dimension]
     st.dataframe(subset.round(4),use_container_width=True,hide_index=True)
     st.warning("Subgroup metrics are descriptive screening diagnostics, not fairness certification.")
-with tabs[5]:
-    section("06 / Document","Methodology and exports","Inspect reproducibility assumptions and download generated analytical artefacts.")
+else:
+    section("06 / Research library","Methodology, evidence and exports","Inspect reproducibility assumptions and download generated analytical artefacts.")
     with st.expander("Run summary and experimental assumptions"):
         st.json(summary)
     report=(OUT/"analysis_report.md").read_text()
