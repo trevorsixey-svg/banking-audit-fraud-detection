@@ -9,6 +9,7 @@ import plotly.express as px
 import plotly.io as pio
 import streamlit as st
 from src.pipeline import run_pipeline
+from src.rules import RULES
 
 ROOT=Path(__file__).resolve().parent
 OUT=ROOT/"outputs"
@@ -388,16 +389,149 @@ elif page=="Model performance":
     st.plotly_chart(style_chart(imp,460),use_container_width=True)
     st.caption("Permutation importance is a predictive diagnostic, not a causal explanation.")
 elif page=="Investigation queue":
-    section("03 / Investigator workspace","Prioritised transaction review","Filter model and rule alerts to inspect synthetic transactions for manual investigation.")
-    c=st.columns(3)
+    section(
+        "03 / Investigator workspace",
+        "Transaction investigation workbench",
+        "Filter the prioritised review queue, inspect transaction-level model and audit-rule evidence, and export a structured review packet.",
+    )
+    c=st.columns(4)
     c[0].metric("Transactions in review queue",f"{len(review):,}")
     c[1].metric("Model alerts",f"{int(scored.exploratory_model_flag.sum()):,}")
     c[2].metric("Rule alerts",f"{int(scored.rule_flag.sum()):,}")
-    priorities=st.multiselect("Priority",["High","Elevated","Rule review","Routine"],default=["High","Elevated","Rule review"])
-    shown=review[review.exploratory_priority.isin(priorities)]
-    cols=["transaction_id","transaction_time","amount","channel","merchant_category","fraud_probability","rule_reason_codes","exploratory_priority"]
+    c[3].metric("Exploratory alert rate",f"{float(scored.exploratory_review_flag.mean()):.2%}")
+
+    filter_columns=st.columns(3)
+    with filter_columns[0]:
+        priorities=st.multiselect("Review priority",["High","Elevated","Rule review","Routine"],default=["High","Elevated","Rule review"])
+        channels=st.multiselect("Transaction channel",sorted(scored.channel.unique().tolist()))
+    with filter_columns[1]:
+        merchants=st.multiselect("Merchant category",sorted(scored.merchant_category.unique().tolist()))
+        minimum_probability=st.slider("Minimum model probability",0.0,1.0,0.0,0.01)
+    with filter_columns[2]:
+        minimum_amount=st.number_input("Minimum transaction amount ($)",min_value=0.0,max_value=float(scored.amount.max()),value=0.0,step=100.0)
+        rule_only=st.checkbox("Rule-triggered transactions only",value=False)
+    transaction_search=st.text_input("Transaction ID search",placeholder="Search TXN- identifier")
+
+    shown=review[review.exploratory_priority.isin(priorities)].copy()
+    if channels:
+        shown=shown[shown.channel.isin(channels)]
+    if merchants:
+        shown=shown[shown.merchant_category.isin(merchants)]
+    shown=shown[
+        (shown.fraud_probability>=minimum_probability)
+        &(shown.amount>=minimum_amount)
+    ]
+    if rule_only:
+        shown=shown[shown.rule_flag==1]
+    if transaction_search.strip():
+        shown=shown[
+            shown.transaction_id.astype(str).str.contains(transaction_search.strip(),case=False,na=False)
+        ]
+    shown=shown.sort_values("fraud_probability",ascending=False)
+
+    queue_metrics=st.columns(4)
+    queue_metrics[0].metric("Filtered cases",f"{len(shown):,}")
+    queue_metrics[1].metric("Total exposure","$"+f"{shown.amount.sum():,.2f}")
+    queue_metrics[2].metric("Mean model score",f"{shown.fraud_probability.mean():.2%}" if len(shown) else "—")
+    queue_metrics[3].metric("Rule-triggered share",f"{shown.rule_flag.mean():.1%}" if len(shown) else "—")
+    st.caption(
+        "The queue is sorted by model probability after the selected filters. A model score or audit-rule hit is a prioritisation signal, not proof of fraud."
+    )
+
+    cols=[
+        "transaction_id","transaction_time","amount","channel","merchant_category",
+        "fraud_probability","rule_count","rule_reason_codes","exploratory_priority",
+    ]
     st.dataframe(shown[cols].head(500),use_container_width=True,hide_index=True)
-    st.download_button("Export filtered investigation queue",shown[cols].to_csv(index=False).encode(),"transaction_review_queue.csv","text/csv")
+
+    if not shown.empty:
+        st.markdown("### Selected transaction evidence")
+        selected_id=st.selectbox(
+            "Choose a transaction for detailed review",
+            shown.transaction_id.astype(str).tolist(),
+            format_func=lambda value: (
+                f"{value} · $" + f"{float(shown.loc[shown.transaction_id.astype(str)==value,'amount'].iloc[0]):,.2f} · "
+                + f"{float(shown.loc[shown.transaction_id.astype(str)==value,'fraud_probability'].iloc[0]):.1%} model score"
+            ),
+        )
+        selected_record=shown.loc[shown.transaction_id.astype(str)==selected_id].iloc[0]
+        detail_metrics=st.columns(4)
+        detail_metrics[0].metric("Transaction amount","$"+f"{selected_record.amount:,.2f}")
+        detail_metrics[1].metric("Model probability",f"{selected_record.fraud_probability:.2%}")
+        detail_metrics[2].metric("Audit rule hits",f"{int(selected_record.rule_count)}")
+        detail_metrics[3].metric("Review priority",str(selected_record.exploratory_priority))
+
+        evidence_left,evidence_right=st.columns([1,1.15])
+        with evidence_left:
+            st.markdown("#### Point-in-time transaction context")
+            evidence_fields=[
+                ("Transaction time",selected_record.transaction_time),
+                ("Channel",selected_record.channel),
+                ("Merchant category",selected_record.merchant_category),
+                ("Region",selected_record.region),
+                ("Card present",bool(selected_record.card_present)),
+                ("International",bool(selected_record.is_international)),
+                ("Transaction hour",int(selected_record.hour)),
+                ("Distance from home (km)",float(selected_record.distance_from_home_km)),
+                ("Transactions in last hour",int(selected_record.transactions_last_1h)),
+                ("Transactions in last 24 hours",int(selected_record.transactions_last_24h)),
+                ("Failed attempts in last 24 hours",int(selected_record.failed_attempts_last_24h)),
+                ("Merchant risk score",float(selected_record.merchant_risk_score)),
+                ("Device age (days)",int(selected_record.device_age_days)),
+                ("Account tenure (days)",int(selected_record.account_tenure_days)),
+            ]
+            st.dataframe(
+                pd.DataFrame(evidence_fields,columns=["Field","Observed value"]),
+                use_container_width=True,
+                hide_index=True,
+            )
+        with evidence_right:
+            st.markdown("#### Deterministic audit evidence")
+            rule_codes=[code for code in str(selected_record.rule_reason_codes).split(";") if code]
+            if rule_codes:
+                rule_frame=pd.DataFrame(
+                    [{"Rule ID":code,"Audit rule":RULES.get(code,"Unmapped rule")} for code in rule_codes]
+                )
+                st.dataframe(rule_frame,use_container_width=True,hide_index=True)
+            else:
+                st.info("No deterministic audit rule was triggered for this transaction.")
+            st.markdown("#### Model and review interpretation")
+            st.info(
+                f"The calibrated model assigned a synthetic fraud-risk probability of {selected_record.fraud_probability:.2%}. "
+                f"The transaction triggered {int(selected_record.rule_count)} deterministic rule(s). "
+                "These are separate signals and must be reviewed in context."
+            )
+
+        review_packet={
+            "transaction_id":str(selected_record.transaction_id),
+            "transaction_time":str(selected_record.transaction_time),
+            "model_probability":float(selected_record.fraud_probability),
+            "exploratory_priority":str(selected_record.exploratory_priority),
+            "rule_reason_codes":rule_codes,
+            "rule_descriptions":[RULES.get(code,"Unmapped rule") for code in rule_codes],
+            "transaction_context":{label:str(value) for label,value in evidence_fields},
+            "synthetic_data_notice":"All records are synthetic. This packet is an investigation aid, not a fraud determination.",
+        }
+        st.download_button(
+            "Export selected transaction review packet (JSON)",
+            json.dumps(review_packet,indent=2,default=str).encode("utf-8"),
+            f"{selected_id.lower()}_review_packet.json",
+            "application/json",
+        )
+    else:
+        st.info("No transactions match the current investigation filters.")
+
+    st.download_button(
+        "Export filtered investigation queue (CSV)",
+        shown[cols].to_csv(index=False).encode("utf-8"),
+        "transaction_review_queue.csv",
+        "text/csv",
+        disabled=shown.empty,
+    )
+    st.warning(
+        "Responsible-use boundary: the model and audit rules support human investigation only. "
+        "This synthetic demonstration must not be used to block cards, deny services, accuse customers or trigger other adverse action."
+    )
 elif page=="Audit rules":
     section("04 / Explainability","Transparent audit rulebook","Inspect the deterministic signals that complement the statistical model.")
     rules=pd.DataFrame([("R001","High-value transaction","Amount >= 2,000"),("R002","Overnight high-value transaction","Amount >= 700 and time 23:00-04:00"),("R003","Cross-border card-not-present","International and card not present"),("R004","High one-hour velocity","At least six transactions in one hour"),("R005","Multiple recent failed attempts","At least two failed attempts in 24 hours"),("R006","New device with elevated merchant risk","Device age <= 3 days and merchant risk >= 0.65"),("R007","Long-distance international","Distance >= 800 km and international")],columns=["Rule ID","Description","Illustrative trigger"])
