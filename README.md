@@ -54,6 +54,8 @@ The test set contains 193 positive labels. At the selected operating point, the 
 - Cost-aware threshold selection with a 3% alert-capacity ceiling.
 - Seven transparent audit rules with reason codes.
 - Human-review queue and triage strategy comparison.
+- Transaction-level investigation workspace with channel, merchant, priority, probability, amount and transaction-ID filters.
+- Selected transaction evidence cards with point-in-time context, model probability, deterministic rule descriptions and downloadable JSON review packets.
 - Permutation importance and model diagnostics.
 - Population Stability Index (PSI) drift screening.
 - Subgroup performance screening.
