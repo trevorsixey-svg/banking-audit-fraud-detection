@@ -1,5 +1,8 @@
 # Banking Transaction Audit & Fraud-Risk Intelligence
 
+
+> **Access note:** Anonymous requests currently redirect to Streamlit Community Cloud sign-in. To make this application publicly viewable, change its Sharing setting to **This app is public and searchable** in Streamlit Community Cloud.
+
 A reproducible rare-event analytics workbench combining point-in-time feature engineering, cost-aware fraud-risk modelling, transparent audit rules, probability calibration, temporal validation, drift screening and human-review prioritisation.
 
 <p align="center">
@@ -12,9 +15,9 @@ A reproducible rare-event analytics workbench combining point-in-time feature en
 
 > **Responsible-use notice:** All records and labels are synthetic. A risk score or rule hit is a prioritisation signal, not proof of fraud. This demonstration must not be used to block cards, deny services, accuse customers or make other adverse decisions.
 
-## Live Streamlit application
+## Streamlit app URL (sign-in currently required)
 
-<a href="https://banking-audit-fraud-detection-yfjy5mnsfpokxapqcthmdc.streamlit.app">Open the live Banking Transaction Audit & Fraud-Risk Intelligence dashboard</a>
+<a href="https://banking-audit-fraud-detection-yfjy5mnsfpokxapqcthmdc.streamlit.app">Open the Banking Transaction Audit & Fraud-Risk Intelligence app URL (sign-in required)</a>
 
 The public app generates and analyses synthetic transaction records. It is a portfolio demonstration only; do not upload real cardholder, account or confidential banking data.
 
