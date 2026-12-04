@@ -3,7 +3,7 @@ from src.eda import create_eda_outputs
 
 
 def test_eda_writes_transaction_summaries_and_charts(tmp_path):
-    frame = generate_transactions(800, seed=41)
+    frame = generate_transactions(2000, seed=41)
 
     outputs = create_eda_outputs(frame, tmp_path)
 
