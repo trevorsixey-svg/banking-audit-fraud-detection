@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest a measurable improvement to the research workbench.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or research need
+      description: What limitation would this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation criteria
+      description: How should the change be tested? Consider temporal validity, leakage, calibration and audit traceability.
+    validations:
+      required: true
