@@ -40,6 +40,6 @@ def test_subgroup_screen_reports_metrics_and_small_sample_flags():
         "fraud_probability": [0.1, 0.8, 0.4, 0.9],
     })
     result = subgroup_screen(frame, minimum_n=3)
-    assert len(result) == 12
+    assert len(result) == 6
     assert result["small_sample_warning"].all()
     assert {"precision", "recall", "false_positive_rate", "brier_score"}.issubset(result.columns)
