@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from src.data import generate_transactions
 from src.modeling import (
     _platt_calibrate,
     build_models,
@@ -8,7 +9,9 @@ from src.modeling import (
     calculate_metrics,
     choose_cost_threshold,
     expected_calibration_error,
+    train_and_evaluate,
 )
+from src.splitting import temporal_split
 
 
 def test_threshold_respects_alert_capacity():
@@ -61,3 +64,23 @@ def test_platt_calibration_returns_bounded_probabilities():
     calibrated = _platt_calibrate(calibrator, np.array([0.01, 0.5, 0.99]))
     assert calibrated.shape == (3,)
     assert np.all((calibrated >= 0) & (calibrated <= 1))
+
+
+
+def test_end_to_end_fraud_model_calibration_scoring_and_triage():
+    transactions = generate_transactions(n_rows=5000, seed=101)
+    train, validation, test = temporal_split(transactions)
+    comparison, scored, importance, selected, model, triage = train_and_evaluate(
+        train, validation, test, seed=101
+    )
+
+    assert len(comparison) == 3
+    assert comparison["validation_pr_auc"].is_monotonic_decreasing
+    assert selected == comparison.iloc[0]["model"]
+    assert model is not None
+    assert len(scored) == len(test)
+    assert scored["fraud_probability"].between(0, 1).all()
+    assert set(scored["review_flag"].unique()).issubset({0, 1})
+    assert {"rule_reason_codes", "rule_flag", "review_priority"}.issubset(scored.columns)
+    assert set(triage["strategy"]) == {"Model only", "Rules only", "Model OR rules"}
+    assert set(importance["feature"]).issubset(set(scored.columns))
